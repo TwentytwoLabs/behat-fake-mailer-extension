@@ -19,14 +19,34 @@ final class FakeMailerContextTest extends TestCase
         $client->expects($this->once())->method('purgeMessages');
 
         $context = $this->getContext();
-        $context->setClient($client);
+        $context->setClients(['default' => $client]);
         $context->myInboxIsEmpty();
+    }
+
+    public function testShouldNotFindMessageBecauseClientIsNotFound(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Client "test" does not exist.');
+
+        $client = $this->createMock(ClientInterface::class);
+        $client->expects($this->never())->method('findMessages');
+
+        $context = $this->getContext();
+        $context->setClients(['default' => $client]);
+        $context->iShouldSeeEmailWithSubjectAndBodyFromToRecipient(
+            count: 1,
+            transport: 'test',
+            from: 'no-reply@example.com',
+            recipient: 'john.doe@example.com',
+            subject: 'Contact',
+            body: 'Body'
+        );
     }
 
     public function testShouldNotFindMessage(): void
     {
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('We found 0 messages from "no-reply@example.com" to "john.doe@example.com" with subject "Contact" with body "Body"');
+        $this->expectExceptionMessageIsOrContains('We found 0 messages from "no-reply@example.com" to "john.doe@example.com" with subject "Contact" with body "Body"');
 
         $client = $this->createMock(ClientInterface::class);
         $client
@@ -60,13 +80,13 @@ final class FakeMailerContextTest extends TestCase
         ;
 
         $context = $this->getContext();
-        $context->setClient($client);
+        $context->setClients(['default' => $client]);
         $context->iShouldSeeEmailWithSubjectAndBodyFromToRecipient(
-            1,
-            'no-reply@example.com',
-            'john.doe@example.com',
-            'Contact',
-            'Body'
+            count: 1,
+            from: 'no-reply@example.com',
+            recipient: 'john.doe@example.com',
+            subject: 'Contact',
+            body: 'Body'
         );
     }
 
@@ -106,13 +126,13 @@ final class FakeMailerContextTest extends TestCase
         ;
 
         $context = $this->getContext();
-        $context->setClient($client);
+        $context->setClients(['default' => $client]);
         $context->iShouldSeeEmailWithSubjectAndBodyFromToRecipient(
-            1,
-            'no-reply@example.com',
-            'john.doe@example.com',
-            'Contact',
-            'Body'
+            count: 1,
+            from: 'no-reply@example.com',
+            recipient: 'john.doe@example.com',
+            subject: 'Contact',
+            body: 'Body'
         );
     }
 

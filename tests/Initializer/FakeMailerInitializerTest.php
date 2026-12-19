@@ -19,9 +19,9 @@ final class FakeMailerInitializerTest extends TestCase
 
         $context = new FakeMailerContext();
 
-        $initializer = new FakeMailerInitializer($client);
+        $initializer = new FakeMailerInitializer(['default' => $client]);
         $initializer->initializeContext($context);
 
-        $this->assertSame($client, $context->getClient());
+        $this->assertSame($client, $context->getClient('default'));
     }
 }

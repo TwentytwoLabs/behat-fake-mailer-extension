@@ -10,16 +10,24 @@ use TwentytwoLabs\BehatFakeMailerExtension\Service\SpecificationService;
 
 final class FakeMailerContext implements Context
 {
-    private ClientInterface $client;
+    /** @var ClientInterface[] */
+    private array $clients = [];
 
-    public function getClient(): ClientInterface
+    public function getClient(string $name): ClientInterface
     {
-        return $this->client;
+        if (empty($this->clients[$name])) {
+            throw new \InvalidArgumentException(sprintf('Client "%s" does not exist.', $name));
+        }
+
+        return $this->clients[$name];
     }
 
-    public function setClient(ClientInterface $client): self
+    /**
+     * @param ClientInterface[] $clients
+     */
+    public function setClients(array $clients): self
     {
-        $this->client = $client;
+        $this->clients = $clients;
 
         return $this;
     }
@@ -29,7 +37,9 @@ final class FakeMailerContext implements Context
      */
     public function myInboxIsEmpty(): void
     {
-        $this->client->purgeMessages();
+        foreach ($this->clients as $client) {
+            $client->purgeMessages();
+        }
     }
 
     /**
@@ -51,16 +61,33 @@ final class FakeMailerContext implements Context
      * @Then /^I should see (?P<count>[\d]*) email(?:s)? from "(?P<from>[^"]*)" with subject "(?P<subject>[^"]*)" and body "(?P<body>[^"]*)"$/
      * @Then /^I should see (?P<count>[\d]*) email(?:s)? to "(?P<recipient>[^"]*)" with subject "(?P<subject>[^"]*)" and body "(?P<body>[^"]*)"$/
      * @Then /^I should see (?P<count>[\d]*) email(?:s)? from "(?P<from>[^"]*)" to "(?P<recipient>[^"]*)" with subject "(?P<subject>[^"]*)" and body "(?P<body>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport from "(?P<from>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport to "(?P<recipient>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport with subject "(?P<subject>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport with body "(?P<body>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport from "(?P<from>[^"]*)" to "(?P<recipient>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport from "(?P<from>[^"]*)" with subject "(?P<subject>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport from "(?P<from>[^"]*)" with body "(?P<body>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport to "(?P<recipient>[^"]*)" with subject "(?P<subject>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport to "(?P<recipient>[^"]*)" with body "(?P<body>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport with subject "(?P<subject>[^"]*)" and body "(?P<body>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport from "(?P<from>[^"]*)" to "(?P<recipient>[^"]*)" with subject "(?P<subject>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport from "(?P<from>[^"]*)" to "(?P<recipient>[^"]*)" with body "(?P<body>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport from "(?P<from>[^"]*)" with subject "(?P<subject>[^"]*)" and body "(?P<body>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport to "(?P<recipient>[^"]*)" with subject "(?P<subject>[^"]*)" and body "(?P<body>[^"]*)"$/
+     * @Then /^I should see (?P<count>[\d]*) email(?:s)? in "(?P<transport>[^"]*)" transport from "(?P<from>[^"]*)" to "(?P<recipient>[^"]*)" with subject "(?P<subject>[^"]*)" and body "(?P<body>[^"]*)"$/
      */
     public function iShouldSeeEmailWithSubjectAndBodyFromToRecipient(
         int $count,
+        string $transport = 'default',
         ?string $from = null,
         ?string $recipient = null,
         ?string $subject = null,
         ?string $body = null,
     ): void {
         $specifications = SpecificationService::get($from, $recipient, $subject, $body);
-        $messages = $this->client->findMessages($specifications);
+        $messages = $this->getClient($transport)->findMessages($specifications);
         if (\count($messages) === $count) {
             return;
         }

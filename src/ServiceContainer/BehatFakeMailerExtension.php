@@ -30,9 +30,18 @@ final class BehatFakeMailerExtension implements ExtensionInterface
     public function configure(ArrayNodeDefinition $builder): void
     {
         $builder
-            ->children()
-                ->scalarNode('base_url')->defaultValue('http://localhost:8025')->end()
-                ->scalarNode('client')->isRequired()->end()
+            ->beforeNormalization()
+                ->ifTrue(static fn ($v) => \is_array($v) && isset($v['base_url']) && \is_string($v['base_url']))
+                ->then(static fn (array $v) => ['default' => $v])
+            ->end()
+            ->useAttributeAsKey('name')
+            ->requiresAtLeastOneElement()
+                ->arrayPrototype()
+                    ->children()
+                        ->scalarNode('base_url')->defaultValue('http://localhost:8025')->end()
+                        ->scalarNode('client')->isRequired()->end()
+                    ->end()
+                ->end()
             ->end()
         ;
     }
@@ -42,9 +51,12 @@ final class BehatFakeMailerExtension implements ExtensionInterface
      */
     public function load(ContainerBuilder $container, array $config): void
     {
-        $client = new Definition($this->getClient($config['client']), ['$baseUrl' => $config['base_url']]);
+        $clients = [];
+        foreach ($config as $name => $value) {
+            $clients[$name] = new Definition($this->getClient($value['client']), ['$baseUrl' => $value['base_url']]);
+        }
 
-        $mailpitInitializer = new Definition(FakeMailerInitializer::class, ['$client' => $client]);
+        $mailpitInitializer = new Definition(FakeMailerInitializer::class, ['$clients' => $clients]);
         $mailpitInitializer->addTag(ContextExtension::INITIALIZER_TAG, ['priority' => 0]);
 
         $container->setDefinition('fake_mailer.context_initializer', $mailpitInitializer);

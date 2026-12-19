@@ -11,18 +11,24 @@ use TwentytwoLabs\BehatFakeMailerExtension\Context\FakeMailerContext;
 
 final class FakeMailerInitializer implements ContextInitializer
 {
-    private ClientInterface $client;
+    /**
+     * @var ClientInterface[]
+     */
+    private array $clients = [];
 
-    public function __construct(ClientInterface $client)
+    /**
+     * @param ClientInterface[] $clients
+     */
+    public function __construct(array $clients)
     {
-        $this->client = $client;
+        $this->clients = $clients;
     }
 
     public function initializeContext(Context $context): void
     {
         if ($context instanceof FakeMailerContext) {
             $context
-                ->setClient($this->client)
+                ->setClients($this->clients)
             ;
         }
     }
